@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { OAuth2Client } = require('google-auth-library');
 const WebInvitation = require('../models/WebInvitation');
 const { sendOtpEmail, sendVerificationEmail, sendRSVPEmail, sendResetCodeEmail } = require('../utils/sendEmail');
 
@@ -121,8 +122,8 @@ const verifyAndCreateInvitation = async (req, res) => {
       // Cloudinary provides URLs in file.path
       mediaFiles = req.files.map((file) => file.path);
     } else {
-      // Local storage - construct full URLs
-      mediaFiles = req.files.map((f) => `${req.protocol}://${req.get('host')}/uploads/user_uploads/${f.filename}`);
+      // Local storage - construct full URLs from the uploads static folder
+      mediaFiles = req.files.map((f) => `${req.protocol}://${req.get('host')}/uploads/${f.filename}`);
     }
   }
 
@@ -151,9 +152,13 @@ const verifyAndCreateInvitation = async (req, res) => {
     template
   });
 
-  // Send "invitation is live" notification email
+  // Send "invitation is live" notification email in background
   const inviteUrl = `${process.env.CLIENT_ORIGIN || 'http://localhost:5173'}/${slug}`;
-  await sendVerificationEmail(normalizedEmail, `${brideName} & ${groomName}`, inviteUrl);
+  setImmediate(() => {
+    sendVerificationEmail(normalizedEmail, `${brideName} & ${groomName}`, inviteUrl).catch((error) => {
+      console.error('Background verification email failed:', error);
+    });
+  });
 
   const token = Buffer.from(`${invitation._id}:${Date.now()}`).toString('base64');
 
@@ -167,6 +172,183 @@ const verifyAndCreateInvitation = async (req, res) => {
       groomName: invitation.groomName,
       email: invitation.email
     }
+  });
+};
+
+const verifyGoogleToken = async (idToken) => {
+  const configuredClientIds = [];
+  if (process.env.GOOGLE_CLIENT_ID) {
+    configuredClientIds.push(process.env.GOOGLE_CLIENT_ID.trim());
+  }
+  if (process.env.GOOGLE_CLIENT_IDS) {
+    configuredClientIds.push(
+      ...process.env.GOOGLE_CLIENT_IDS
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean)
+    );
+  }
+
+  if (configuredClientIds.length === 0) {
+    throw new Error('Google client ID(s) are not configured on the server');
+  }
+
+  const client = new OAuth2Client();
+  const ticket = await client.verifyIdToken({
+    idToken,
+    audience: configuredClientIds,
+  });
+  return ticket.getPayload();
+};
+
+const googleCreateInvitation = async (req, res) => {
+  const {
+    idToken,
+    whatsappNumber,
+    brideName,
+    groomName,
+    weddingDate,
+    description,
+    template,
+  } = req.body;
+
+  if (!idToken) {
+    return res.status(400).json({ success: false, message: 'Google sign-in token is required' });
+  }
+
+  if (!brideName || !brideName.trim() || !groomName || !groomName.trim()) {
+    return res.status(400).json({ success: false, message: 'Bride name and groom name are required' });
+  }
+
+  let profile;
+  try {
+    profile = await verifyGoogleToken(idToken);
+  } catch (error) {
+    console.error('Google token verification failed:', error);
+    return res.status(401).json({
+      success: false,
+      message: process.env.NODE_ENV === 'production' ? 'Invalid Google sign-in token' : `Invalid Google sign-in token: ${error.message}`,
+    });
+  }
+
+  const normalizedEmail = profile.email?.trim().toLowerCase();
+  if (!normalizedEmail) {
+    return res.status(400).json({ success: false, message: 'Google account email is required' });
+  }
+
+  const existingInvitation = await WebInvitation.findOne({ email: normalizedEmail });
+  if (existingInvitation) {
+    return res.status(409).json({
+      success: false,
+      message: 'This email is already associated with an existing invitation. Please delete the existing invitation first before creating a new one.',
+      existingSlug: existingInvitation.slug,
+    });
+  }
+
+  let events = req.body.events;
+  if (typeof events === 'string') {
+    try {
+      events = JSON.parse(events);
+    } catch (e) {
+      events = [];
+    }
+  }
+
+  const useCloudinary = process.env.CLOUDINARY_CLOUD_NAME &&
+                       process.env.CLOUDINARY_API_KEY &&
+                       process.env.CLOUDINARY_API_SECRET &&
+                       process.env.CLOUDINARY_CLOUD_NAME !== 'your_cloud_name';
+
+  let mediaFiles = [];
+  if (req.files && req.files.length > 0) {
+    if (useCloudinary) {
+      mediaFiles = req.files.map((file) => file.path);
+    } else {
+      mediaFiles = req.files.map((f) => `${req.protocol}://${req.get('host')}/uploads/${f.filename}`);
+    }
+  }
+
+  const slug = await generateSlug(groomName, brideName);
+  const randomPassword = `${Math.random().toString(36).slice(2, 10)}_${Date.now()}`;
+
+  const invitation = await WebInvitation.create({
+    slug,
+    email: normalizedEmail,
+    password: randomPassword,
+    whatsappNumber: whatsappNumber ? whatsappNumber.trim() : '',
+    brideName: brideName.trim(),
+    groomName: groomName.trim(),
+    weddingDate,
+    description,
+    events,
+    media: mediaFiles,
+    template: template || 'template1',
+  });
+
+  const inviteUrl = `${process.env.CLIENT_ORIGIN || 'http://localhost:5173'}/${slug}`;
+  setImmediate(() => {
+    sendVerificationEmail(normalizedEmail, `${brideName} & ${groomName}`, inviteUrl).catch((error) => {
+      console.error('Background verification email failed:', error);
+    });
+  });
+
+  const token = Buffer.from(`${invitation._id}:${Date.now()}`).toString('base64');
+
+  return res.status(201).json({
+    success: true,
+    token,
+    slug: invitation.slug,
+    invitation: {
+      slug: invitation.slug,
+      brideName: invitation.brideName,
+      groomName: invitation.groomName,
+      email: invitation.email,
+    },
+  });
+};
+
+const googleLoginInvitation = async (req, res) => {
+  const { idToken } = req.body;
+
+  if (!idToken) {
+    return res.status(400).json({ success: false, message: 'Google sign-in token is required' });
+  }
+
+  let profile;
+  try {
+    profile = await verifyGoogleToken(idToken);
+  } catch (error) {
+    console.error('Google login token verification failed:', error);
+    return res.status(401).json({
+      success: false,
+      message: process.env.NODE_ENV === 'production' ? 'Invalid Google sign-in token' : `Invalid Google sign-in token: ${error.message}`,
+    });
+  }
+
+  const normalizedEmail = profile.email?.trim().toLowerCase();
+  if (!normalizedEmail) {
+    return res.status(400).json({ success: false, message: 'Google account email is required' });
+  }
+
+  const invitation = await WebInvitation.findOne({ email: normalizedEmail });
+  if (!invitation) {
+    return res.status(404).json({
+      success: false,
+      message: 'No account found for this Google email. Please create an invitation first.',
+    });
+  }
+
+  const token = Buffer.from(`${invitation._id}:${Date.now()}`).toString('base64');
+
+  return res.status(200).json({
+    success: true,
+    token,
+    invitation: {
+      slug: invitation.slug,
+      brideName: invitation.brideName,
+      groomName: invitation.groomName,
+      email: invitation.email,
+    },
   });
 };
 
@@ -500,7 +682,8 @@ const getInvitationHtml = async (req, res) => {
   }
 
   try {
-    const html = renderInvitationTemplate(invitation.template || 'template1', invitation);
+    const html = await renderInvitationTemplate(invitation.template || 'template1', invitation);
+    res.set('Cache-Control', 'public, max-age=30');
     res.send(html);
   } catch (err) {
     console.error('Error loading template:', err);
@@ -523,7 +706,7 @@ const previewTemplate = async (req, res) => {
   };
 
   try {
-    const html = renderInvitationTemplate(templateId || 'template1', demoInvitation);
+    const html = await renderInvitationTemplate(templateId || 'template1', demoInvitation);
     res.send(html);
   } catch (err) {
     console.error('Error previewing template:', err);
@@ -830,12 +1013,38 @@ const deleteInvitation = async (req, res) => {
   }
 };
 
+// @desc    Delete Web Invitation as Admin
+// @route   DELETE /api/web-invitations/:slug/admin
+// @access  Private (Admin)
+const adminDeleteInvitation = async (req, res) => {
+  const { slug } = req.params;
+
+  try {
+    const invitation = await WebInvitation.findOne({ slug });
+    if (!invitation) {
+      return res.status(404).json({ success: false, message: 'Invitation not found' });
+    }
+
+    await WebInvitation.findByIdAndDelete(invitation._id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Invitation deleted successfully'
+    });
+  } catch (error) {
+    console.error('Admin delete invitation error:', error);
+    return res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
 module.exports = {
   requestOtp,
   verifyAndCreateInvitation,
   getInvitationBySlug,
   getAllInvitations,
   getInvitationHtml,
+  googleCreateInvitation,
+  googleLoginInvitation,
   previewTemplate,
   handleRSVP,
   loginToInvitation,
@@ -847,5 +1056,6 @@ module.exports = {
   trackInvitationView,
   getTrafficSummary,
   toggleInvitationStatus,
-  deleteInvitation
+  deleteInvitation,
+  adminDeleteInvitation
 };

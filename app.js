@@ -66,6 +66,7 @@ app.use(
 // Static Files
 // ================================================================
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/utils/uploads', express.static(path.join(__dirname, 'utils', 'uploads')));
 app.use('/api/web-invitations/html/templates', express.static(path.join(__dirname, 'templates')));
 
 // ================================================================
