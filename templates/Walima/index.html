@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>[Bride Name] &amp; [Groom Name] — Wedding Invitation</title>
+  <meta property="og:title" content="[Bride Name] &amp; [Groom Name] — Wedding Invitation">
+  <meta property="og:description" content="[Short Description Placeholder]">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <!-- ========== COVER / HERO — edit names and intro line ========== -->
+    <div class="cover">
+      <div class="small">Bismillah · You are invited</div>
+      <h1>[Bride Name]<i>weds</i>[Groom Name]</h1>
+      <p>[Short Description Placeholder]</p>
+      <p class="wedding-date">[Wedding Date Placeholder]</p>
+      <button class="open" type="button" onclick="openInvitation(); location.hash='events'">Open invitation</button>
+    </div>
+
+    <div id="rest" class="hide">
+      <!-- ========== EVENTS — edit date, name, time, venue, map link for each card ========== -->
+      <section id="events">
+        <h2>Events</h2>
+        <div class="events">
+          <!-- EVENTS_PLACEHOLDER -->
+        </div>
+      </section>
+
+      <!-- ========== COLOUR THEME — edit the label, colour names, and swatch hex values ========== -->
+      <section>
+        <div class="dress">
+          <strong>Mehndi colour theme</strong>
+          <p style="color:var(--muted);font-size:14px">Yellow, green or orange</p>
+          <div class="sw">
+            <i style="background:#f2c230"></i>
+            <i style="background:#3f8f4a"></i>
+            <i style="background:#e8792b"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== RSVP — checkboxes should match the event names above ========== -->
+      <section>
+        <h2>RSVP</h2>
+        <div class="rsvp-action"><!-- WHATSAPP_RSVP_BUTTON --></div>
+      </section>
+
+      <p class="foot">A Shafiq Cards invitation</p>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

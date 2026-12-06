@@ -6,6 +6,13 @@ const EventSchema = new mongoose.Schema({
   date: { type: Date },
   time: { type: String },
   venue: { type: String },
+  mapUrl: { type: String, trim: true, default: '' },
+});
+
+EventSchema.pre('validate', function(next) {
+  const mapUrl = (this.mapUrl || '').trim();
+  this.mapUrl = mapUrl.toLowerCase().startsWith('https://') ? mapUrl : '';
+  next();
 });
 
 const WebInvitationSchema = new mongoose.Schema({

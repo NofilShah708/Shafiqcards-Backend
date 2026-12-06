@@ -1,0 +1,257 @@
+/* Royal Walima invitation theme. */
+
+:root {
+  --maroon: #5c1427;
+  --maroon2: #7a1f36;
+  --gold: #d8b26a;
+  --cream: #fff8f0;
+  --ink: #2a1a1e;
+  --muted: #7d6a6e;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Inter, system-ui, sans-serif;
+  background: #2b0a13;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
+.card {
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--cream);
+  min-height: 100vh;
+}
+
+/* ----- Cover / hero ----- */
+.cover {
+  background: radial-gradient(circle at 50% 30%, var(--maroon2), var(--maroon) 70%);
+  color: var(--cream);
+  text-align: center;
+  padding: 64px 24px 72px;
+  position: relative;
+  overflow: hidden;
+}
+
+.cover::before,
+.cover::after {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border: 1px solid #d8b26a55;
+  border-radius: 50%;
+}
+
+.cover::before { top: -120px; left: -120px; }
+.cover::after { bottom: -120px; right: -120px; }
+
+.small {
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+h1 {
+  font-family: "Playfair Display", serif;
+  font-size: 56px;
+  line-height: 1.05;
+  margin: 20px 0;
+}
+
+h1 i {
+  display: block;
+  font-size: 28px;
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.cover p { opacity: 0.85; }
+
+.cover .wedding-date {
+  margin-top: 12px;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.open {
+  margin-top: 26px;
+  background: var(--gold);
+  color: var(--maroon);
+  border: 0;
+  padding: 13px 26px;
+  border-radius: 999px;
+  font: 600 15px Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* ----- Sections ----- */
+section { padding: 34px 22px; }
+
+h2 {
+  font-family: "Playfair Display", serif;
+  font-size: 30px;
+  color: var(--maroon);
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.events { display: grid; gap: 14px; }
+
+.ev {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #f0e0cc;
+  border-radius: 18px;
+  padding: 16px;
+  align-items: center;
+}
+
+.date {
+  background: var(--maroon);
+  color: var(--cream);
+  border-radius: 14px;
+  text-align: center;
+  padding: 10px 0;
+}
+
+.date b {
+  display: block;
+  font-family: "Playfair Display", serif;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.date span {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.ev h3 {
+  font-family: "Playfair Display", serif;
+  color: var(--maroon);
+  font-size: 21px;
+}
+
+.ev p {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.ev a {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--maroon2);
+}
+
+/* ----- Dress / colour theme ----- */
+.dress {
+  background: #fff;
+  border-radius: 18px;
+  padding: 18px;
+  text-align: center;
+  border: 1px dashed var(--gold);
+}
+
+.sw {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.sw i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #0002;
+}
+
+/* ----- RSVP form ----- */
+form {
+  background: #fff;
+  border: 1px solid #f0e0cc;
+  border-radius: 18px;
+  padding: 22px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0 6px;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ead7c2;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.checks { display: grid; gap: 8px; }
+
+.checks label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 500;
+  margin: 0;
+  border: 1px solid #ead7c2;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.checks input { width: auto; }
+
+.btn {
+  display: inline-block;
+  width: 100%;
+  margin-top: 18px;
+  background: var(--maroon);
+  color: var(--cream);
+  border: 0;
+  padding: 14px;
+  border-radius: 999px;
+  font: 600 15px Inter, system-ui, sans-serif;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+}
+
+.btn:hover { background: var(--maroon2); }
+
+.foot {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 10px 0 28px;
+}
+
+.hide { display: none; }
+
+@media (max-width: 380px) {
+  h1 { font-size: clamp(40px, 13vw, 52px); }
+  section { padding-right: 16px; padding-left: 16px; }
+  .ev {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px;
+  }
+  .ev h3 { font-size: 19px; }
+  .date span { font-size: 10px; letter-spacing: 0.5px; }
+}

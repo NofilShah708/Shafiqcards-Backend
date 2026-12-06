@@ -467,6 +467,35 @@ const TEMPLATE_PATHS = {
   template5: 'Wedding Temp 5/preview.colorlib.com/theme/twohearts/index.html',
   template6: 'Wedding Temp6/preview.colorlib.com/theme/hookup/index.html',
   template7: 'Weddings Temp7/preview.colorlib.com/theme/honey/index.html',
+  template8: 'Walima/index.html',
+};
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+})[character]);
+
+const formatWalimaDate = (value) => {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) {
+    return { day: 'TBA', monthYear: '', fullDate: 'Date to be confirmed', iso: '' };
+  }
+
+  const options = { timeZone: 'UTC' };
+  return {
+    day: new Intl.DateTimeFormat('en-US', { ...options, day: '2-digit' }).format(date),
+    monthYear: new Intl.DateTimeFormat('en-US', { ...options, month: 'short', year: 'numeric' }).format(date),
+    fullDate: new Intl.DateTimeFormat('en-US', {
+      ...options,
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(date),
+    iso: date.toISOString(),
+  };
 };
 
 const renderInvitationTemplate = (templateId, invitation) => {
@@ -476,25 +505,30 @@ const renderInvitationTemplate = (templateId, invitation) => {
 
   const brideName = invitation.brideName || 'Bride';
   const groomName = invitation.groomName || 'Groom';
+  const safeBrideName = escapeHtml(brideName);
+  const safeGroomName = escapeHtml(groomName);
 
-  html = html.replace(/\[Bride Name\]/g, brideName);
-  html = html.replace(/\[Groom Name\]/g, groomName);
-  html = html.replace(/\bBride\b/gi, brideName);
-  html = html.replace(/\bGroom\b/gi, groomName);
-  html = html.replace(/\bLeonardo\b/gi, groomName);
-  html = html.replace(/\bMarianna\b/gi, brideName);
+  html = html.replace(/\[Bride Name\]/g, () => safeBrideName);
+  html = html.replace(/\[Groom Name\]/g, () => safeGroomName);
+  if (templateId !== 'template8') {
+    html = html.replace(/\bBride\b/gi, () => safeBrideName);
+    html = html.replace(/\bGroom\b/gi, () => safeGroomName);
+    html = html.replace(/\bLeonardo\b/gi, () => safeGroomName);
+    html = html.replace(/\bMarianna\b/gi, () => safeBrideName);
+  }
 
   const formattedDate = invitation.weddingDate
     ? new Date(invitation.weddingDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
     : 'TBA';
 
-  html = html.replace(/\[Wedding Date Placeholder\]/g, formattedDate);
-  html = html.replace(/23 SETPEMBER 2017/g, formattedDate);
-  html = html.replace(/September 19th, 2020/g, formattedDate);
-  html = html.replace(/january 23/gi, formattedDate);
+  html = html.replace(/\[Wedding Date Placeholder\]/g, () => escapeHtml(formattedDate));
+  html = html.replace(/23 SETPEMBER 2017/g, () => escapeHtml(formattedDate));
+  html = html.replace(/September 19th, 2020/g, () => escapeHtml(formattedDate));
+  html = html.replace(/january 23/gi, () => escapeHtml(formattedDate));
 
-  html = html.replace(/\[Short Description Placeholder\]/g, invitation.description || 'Welcome to our wedding!');
-  html = html.replace(/\[Full Story Placeholder\]/g, invitation.description || 'Welcome to our wedding!');
+  const description = escapeHtml(invitation.description || 'Welcome to our wedding!');
+  html = html.replace(/\[Short Description Placeholder\]/g, () => description);
+  html = html.replace(/\[Full Story Placeholder\]/g, () => description);
 
   // Replace media placeholders with user's uploaded images
   if (invitation.media && invitation.media.length > 0) {
@@ -570,7 +604,29 @@ const renderInvitationTemplate = (templateId, invitation) => {
     let eventsHtml = '';
     if (invitation.events && invitation.events.length > 0) {
       invitation.events.forEach((event, index) => {
-        if (templateId === 'template1') {
+        if (templateId === 'template8') {
+          const date = formatWalimaDate(event.date);
+          const mapUrl = typeof event.mapUrl === 'string' && event.mapUrl.trim().toLowerCase().startsWith('https://')
+            ? event.mapUrl.trim()
+            : '';
+          const mapButton = mapUrl
+            ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer">View on map</a>`
+            : '';
+
+          eventsHtml += `
+            <div class="ev">
+              <div class="date">
+                <b>${escapeHtml(date.day)}</b>
+                <span>${escapeHtml(date.monthYear)}</span>
+              </div>
+              <div>
+                <h3>${escapeHtml(event.name || '')}</h3>
+                <p><time datetime="${escapeHtml(date.iso)}">${escapeHtml(date.fullDate)}</time><br>${escapeHtml(event.time || '')} · ${escapeHtml(event.venue || '')}</p>
+                ${mapButton}
+              </div>
+            </div>
+          `;
+        } else if (templateId === 'template1') {
           eventsHtml += `
             <div class="col-lg-4 col-md-6 col-sm-6">
                 <div class="services__item">
@@ -662,6 +718,16 @@ const renderInvitationTemplate = (templateId, invitation) => {
     html = html.replace('<!-- EVENTS_PLACEHOLDER -->', eventsHtml);
   }
 
+  if (templateId === 'template8') {
+    const whatsappNumber = String(invitation.whatsappNumber || '').replace(/\D/g, '');
+    const rsvpButton = whatsappNumber
+      ? `<a class="btn" href="${escapeHtml(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+          `Assalam o Alaikum, I will attend the walima of ${groomName} & ${brideName}`
+        )}`)}" target="_blank" rel="noopener noreferrer">Send RSVP on WhatsApp</a>`
+      : '';
+    html = html.replace('<!-- WHATSAPP_RSVP_BUTTON -->', rsvpButton);
+  }
+
   const templateBaseUrl = `/api/web-invitations/html/templates/${relativePath.split('/index.html')[0]}/`;
   if (!html.includes('<base href=')) {
     html = html.replace(/<head>/i, `<head>\n    <base href="${templateBaseUrl}">`);
@@ -699,11 +765,13 @@ const previewTemplate = async (req, res) => {
     weddingDate: 'May 16, 2026',
     description: 'Join us for an evening of love, laughter and celebration as two families become one.',
     events: [
-      { name: 'Mehndi', date: 'May 14, 2026', time: '4:00 PM', venue: 'Rose Garden Hall' },
-      { name: 'Barat', date: 'May 15, 2026', time: '7:00 PM', venue: 'Grand Palace' },
-      { name: 'Walima', date: 'May 17, 2026', time: '6:30 PM', venue: 'Royal Ballroom' },
+      { name: 'Mehndi', date: '2026-05-14T00:00:00.000Z', time: '4:00 PM', venue: 'Rose Garden Hall' },
+      { name: 'Barat', date: '2026-05-15T00:00:00.000Z', time: '7:00 PM', venue: 'Grand Palace' },
+      { name: 'Walima', date: '2026-05-17T00:00:00.000Z', time: '6:30 PM', venue: 'Royal Ballroom' },
     ],
+    whatsappNumber: '923001234567',
   };
+  demoInvitation.events[0].mapUrl = 'https://maps.google.com/?q=Rose+Garden+Hall';
 
   try {
     const html = await renderInvitationTemplate(templateId || 'template1', demoInvitation);
