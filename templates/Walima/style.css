@@ -52,6 +52,16 @@ body {
 .cover::before { top: -120px; left: -120px; }
 .cover::after { bottom: -120px; right: -120px; }
 
+.cover > * {
+  position: relative;
+  z-index: 1;
+  animation: walima-enter 0.75s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.cover h1 { animation-delay: 0.1s; }
+.cover p:first-of-type { animation-delay: 0.2s; }
+.cover .wedding-date { animation-delay: 0.3s; }
+
 .small {
   letter-spacing: 3px;
   text-transform: uppercase;
@@ -90,6 +100,19 @@ h1 i {
   border-radius: 999px;
   font: 600 15px Inter, system-ui, sans-serif;
   cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  animation: walima-enter 0.75s 0.4s cubic-bezier(0.2, 0.75, 0.25, 1) both,
+    walima-glow 3.2s 1.3s ease-in-out infinite;
+}
+
+.open:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px #d8b26a55;
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 4px;
 }
 
 /* ----- Sections ----- */
@@ -114,7 +137,11 @@ h2 {
   border-radius: 18px;
   padding: 16px;
   align-items: center;
+  animation: walima-enter 0.65s cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
+
+.ev:nth-child(2) { animation-delay: 0.1s; }
+.ev:nth-child(3) { animation-delay: 0.2s; }
 
 .date {
   background: var(--maroon);
@@ -153,6 +180,12 @@ h2 {
   font-size: 13px;
   font-weight: 600;
   color: var(--maroon2);
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.ev a:hover {
+  text-decoration-color: currentColor;
 }
 
 /* ----- Dress / colour theme ----- */
@@ -244,6 +277,38 @@ select {
 
 .hide { display: none; }
 
+@keyframes walima-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes walima-glow {
+  0%, 100% { box-shadow: 0 0 0 0 #d8b26a00; }
+  50% { box-shadow: 0 0 20px 2px #d8b26a55; }
+}
+
+@keyframes walima-ornament {
+  0%, 100% { transform: scale(0.96) rotate(-3deg); opacity: 0.65; }
+  50% { transform: scale(1.04) rotate(3deg); opacity: 1; }
+}
+
+.cover::before { animation: walima-ornament 9s ease-in-out infinite; }
+.cover::after { animation: walima-ornament 9s -4.5s ease-in-out infinite; }
+
+.dress {
+  animation: walima-enter 0.65s 0.25s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.rsvp-action .btn {
+  animation: walima-enter 0.65s 0.35s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
 @media (max-width: 380px) {
   h1 { font-size: clamp(40px, 13vw, 52px); }
   section { padding-right: 16px; padding-left: 16px; }
@@ -254,4 +319,14 @@ select {
   }
   .ev h3 { font-size: 19px; }
   .date span { font-size: 10px; letter-spacing: 0.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
 }
